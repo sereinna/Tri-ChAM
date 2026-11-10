@@ -6,7 +6,7 @@ Tri-ChAM predicts cyclic-peptide chameleonicity from molecular structure. This r
 
 ## Installation
 
-Use Python 3.10 or later. Install [PyTorch](https://pytorch.org/get-started/locally/) for your CPU or CUDA environment, then run from the repository root:
+Use Python 3.13. Install [PyTorch](https://pytorch.org/get-started/locally/) for your CPU or CUDA environment, then run from the repository root:
 
 ```bash
 python -m pip install -r env/requirements.txt
