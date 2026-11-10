@@ -1,3 +1,4 @@
+import json
 import warnings
 from argparse import Namespace
 from functools import lru_cache
@@ -11,7 +12,7 @@ from rdkit.Chem import ChemicalFeatures, Descriptors, rdFingerprintGenerator
 from torch.nn import functional as F
 
 from .chemistry import chemical_features
-from .data import monomer_table, parse_tokens, vocabulary
+from .data import monomer_table, vocabulary
 
 DESCRIPTOR_NAMES = (
     "MaxAbsEStateIndex",
@@ -329,8 +330,6 @@ class ESMEncoder:
     @torch.inference_mode()
     def encode(self, sequences):
         strings = sorted({"".join(self.letters(tokens)) for tokens in sequences})
-        if not all(strings):
-            raise ValueError("Empty ESM sequence")
         representations = {}
         for start in range(0, len(strings), 32):
             block = strings[start : start + 32]
@@ -361,7 +360,7 @@ class ESMEncoder:
 class FeatureData:
     def __init__(self, frame, esm_checkpoint=None, device="cpu", *, esm_encoder=None):
         self.frame = frame.reset_index(drop=True)
-        tokens = self.frame.sequence_json.map(parse_tokens).tolist()
+        tokens = self.frame.sequence_json.map(json.loads).tolist()
         encoder = (
             esm_encoder
             if esm_encoder is not None
@@ -374,12 +373,6 @@ class FeatureData:
         self.records, descriptors = [], []
         for index, row in enumerate(self.frame.itertuples()):
             molecule = Chem.MolFromSmiles(row.smiles)
-            if (
-                molecule is None
-                or molecule.GetNumAtoms() == 0
-                or len(Chem.GetMolFrags(molecule)) != 1
-            ):
-                raise ValueError(f"Invalid SMILES: {row.uid}")
             Chem.AssignStereochemistry(molecule, cleanIt=True, force=True)
             chemical = chemical_features(row.smiles, tokens[index])
             nodes, edges, attrs = graph_features(molecule)
@@ -410,10 +403,6 @@ class FeatureData:
 
     def standardize(self, train_rows=None, statistics=None):
         if statistics is None:
-            if train_rows is None or not len(train_rows):
-                raise ValueError(
-                    "Missing training rows"
-                )
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", RuntimeWarning)
                 median = np.nan_to_num(np.nanmedian(self.raw[train_rows], axis=0))
@@ -430,8 +419,6 @@ class FeatureData:
             -8,
             8,
         ).astype(np.float32)
-        if not np.isfinite(self.x).all():
-            raise ValueError("Non-finite descriptors")
         return statistics
 
     def batches(self, rows, device="cpu", shuffle=False):

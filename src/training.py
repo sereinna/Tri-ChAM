@@ -15,14 +15,11 @@ from .model import TriChAM
 
 def train(data_path, checkpoint, device="cpu", esm_checkpoint=None):
     checkpoint = Path(checkpoint)
-    frame = read_data(data_path, require_labels=True)
+    frame = read_data(data_path)
     frame = frame.loc[frame.split.isin(["train", "validation"])].reset_index(drop=True)
     rows = {
         role: np.flatnonzero(frame.split.eq(role)) for role in ["train", "validation"]
     }
-    for role, indices in rows.items():
-        if set(frame.iloc[indices].label) != {0, 1}:
-            raise ValueError(f"{role} must contain both label classes")
     print("Preparing molecular and ESM2 features...", flush=True)
     data = FeatureData(frame, esm_checkpoint, device)
     statistics = data.standardize(rows["train"])
@@ -81,8 +78,6 @@ def train(data_path, checkpoint, device="cpu", esm_checkpoint=None):
                     ]
                 ).mean()
                 loss = main + 0.05 * auxiliary
-            if not torch.isfinite(loss):
-                raise FloatingPointError("Non-finite training loss")
             loss.backward()
             torch.nn.utils.clip_grad_norm_(
                 [p for n, p in parameters if ".film." not in n], 5.0

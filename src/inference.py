@@ -1,8 +1,8 @@
 import numpy as np
 import torch
 
-from .data import read_data, validate_data, vocabulary
-from .features import DESCRIPTOR_NAMES, ESMEncoder, FeatureData
+from .data import read_data, prepare_data
+from .features import ESMEncoder, FeatureData
 from .metrics import classification_metrics
 from .model import TriChAM
 
@@ -24,10 +24,6 @@ class Predictor:
     def __init__(self, checkpoint, device="cpu", esm_checkpoint=None):
         self.device = torch.device(device)
         saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
-        if saved["vocabulary"] != vocabulary() or saved["descriptor_names"] != list(
-            DESCRIPTOR_NAMES
-        ):
-            raise ValueError("Checkpoint feature mismatch")
         self.model = TriChAM(
             max(saved["vocabulary"].values()) + 1, saved["numerical_metadata"]
         ).to(self.device)
@@ -41,7 +37,7 @@ class Predictor:
     @torch.inference_mode()
     def predict(self, frame):
         """Score all rows in the input table."""
-        frame = validate_data(frame).reset_index(drop=True)
+        frame = prepare_data(frame).reset_index(drop=True)
         data = FeatureData(frame, device=self.device, esm_encoder=self.esm)
         data.standardize(statistics=self.statistics)
         scores = probabilities(self.model, data, np.arange(len(frame)), self.device)
