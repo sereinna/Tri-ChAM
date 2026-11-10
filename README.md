@@ -38,4 +38,4 @@ Prepare a CSV containing `smiles` and `sequence_json`, where `sequence_json` is 
 python test.py --data candidates.csv --checkpoint model.pt --output predictions.csv
 ```
 
-The output contains predicted probabilities and labels. Reusable prediction code is in `src/inference.py`, and generation-guidance helpers are in `guided/`.
+The output contains predicted probabilities and labels. Reusable prediction code is in `src/inference.py`, and generation-guidance helpers are in `src/guided.py`.
