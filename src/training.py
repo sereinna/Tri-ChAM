@@ -15,15 +15,13 @@ from .model import TriChAM
 
 def train(data_path, checkpoint, device="cpu", esm_checkpoint=None):
     checkpoint = Path(checkpoint)
-    if checkpoint.suffix != ".pt":
-        raise ValueError("The model output must end in .pt")
     frame = read_data(data_path, require_labels=True)
     frame = frame.loc[frame.split.isin(["train", "validation"])].reset_index(drop=True)
     rows = {
         role: np.flatnonzero(frame.split.eq(role)) for role in ["train", "validation"]
     }
     for role, indices in rows.items():
-        if len(indices) == 0 or set(frame.iloc[indices].label) != {0, 1}:
+        if set(frame.iloc[indices].label) != {0, 1}:
             raise ValueError(f"{role} must contain both label classes")
     print("Preparing molecular and ESM2 features...", flush=True)
     data = FeatureData(frame, esm_checkpoint, device)

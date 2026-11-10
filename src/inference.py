@@ -27,7 +27,7 @@ class Predictor:
         if saved["vocabulary"] != vocabulary() or saved["descriptor_names"] != list(
             DESCRIPTOR_NAMES
         ):
-            raise ValueError("The checkpoint and input feature definitions differ")
+            raise ValueError("Checkpoint feature mismatch")
         self.model = TriChAM(
             max(saved["vocabulary"].values()) + 1, saved["numerical_metadata"]
         ).to(self.device)
@@ -58,8 +58,6 @@ def predict(data_path, checkpoint, device="cpu", esm_checkpoint=None):
     frame = read_data(data_path)
     if "split" in frame:
         frame = frame.loc[frame.split.eq("test")].reset_index(drop=True)
-        if frame.empty:
-            raise ValueError("No test rows in the supplied table")
     predictor = Predictor(checkpoint, device, esm_checkpoint)
     result = predictor.predict(frame)
     metrics = (

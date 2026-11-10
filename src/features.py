@@ -330,7 +330,7 @@ class ESMEncoder:
     def encode(self, sequences):
         strings = sorted({"".join(self.letters(tokens)) for tokens in sequences})
         if not all(strings):
-            raise ValueError("ESM mapping removed every residue from an input")
+            raise ValueError("Empty ESM sequence")
         representations = {}
         for start in range(0, len(strings), 32):
             block = strings[start : start + 32]
@@ -371,8 +371,6 @@ class FeatureData:
         del encoder
         vocab = vocabulary()
         funcs = dict(Descriptors._descList)
-        if not set(DESCRIPTOR_NAMES).issubset(funcs):
-            raise ValueError("This RDKit installation lacks a required descriptor")
         self.records, descriptors = [], []
         for index, row in enumerate(self.frame.itertuples()):
             molecule = Chem.MolFromSmiles(row.smiles)
@@ -381,7 +379,7 @@ class FeatureData:
                 or molecule.GetNumAtoms() == 0
                 or len(Chem.GetMolFrags(molecule)) != 1
             ):
-                raise ValueError(f"Invalid molecular SMILES for uid {row.uid}")
+                raise ValueError(f"Invalid SMILES: {row.uid}")
             Chem.AssignStereochemistry(molecule, cleanIt=True, force=True)
             chemical = chemical_features(row.smiles, tokens[index])
             nodes, edges, attrs = graph_features(molecule)
@@ -414,7 +412,7 @@ class FeatureData:
         if statistics is None:
             if train_rows is None or not len(train_rows):
                 raise ValueError(
-                    "Training rows are required to fit descriptor statistics"
+                    "Missing training rows"
                 )
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", RuntimeWarning)
@@ -433,7 +431,7 @@ class FeatureData:
             8,
         ).astype(np.float32)
         if not np.isfinite(self.x).all():
-            raise ValueError("Descriptor normalization produced non-finite values")
+            raise ValueError("Non-finite descriptors")
         return statistics
 
     def batches(self, rows, device="cpu", shuffle=False):

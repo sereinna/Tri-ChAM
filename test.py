@@ -19,9 +19,7 @@ def main():
     parser.add_argument("--esm", type=Path, help="Optional local ESM model file")
     args = parser.parse_args()
     if args.output.resolve() in {args.data.resolve(), args.checkpoint.resolve()}:
-        raise ValueError(
-            "Prediction output must differ from the input data and checkpoint"
-        )
+        raise ValueError("Output would overwrite an input")
     torch.set_num_threads(min(4, torch.get_num_threads()))
     result, metrics = predict(args.data, args.checkpoint, args.device, args.esm)
     args.output.parent.mkdir(parents=True, exist_ok=True)

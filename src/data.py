@@ -24,30 +24,22 @@ def parse_tokens(value):
         or not tokens
         or not all(isinstance(token, str) and token for token in tokens)
     ):
-        raise ValueError("sequence_json must be a non-empty JSON list of monomer names")
+        raise ValueError("Invalid sequence_json")
     return tokens
 
 
 def validate_data(frame, require_labels=False):
     frame = frame.copy()
-    required = {"smiles", "sequence_json"} | (
-        {"label", "split"} if require_labels else set()
-    )
-    if not required.issubset(frame):
-        raise ValueError(f"Missing columns: {sorted(required - set(frame))}")
     if frame.empty:
-        raise ValueError("The input table is empty")
+        raise ValueError("Empty data")
     if "uid" not in frame:
         frame["uid"] = [str(index) for index in range(len(frame))]
-    if frame.uid.duplicated().any():
-        raise ValueError("Duplicate uid values")
     if "label" in frame:
         frame["label"] = pd.to_numeric(frame.label, errors="raise")
         if not frame.label.isin([0, 1]).all():
-            raise ValueError("Labels must be 0 or 1")
+            raise ValueError("Invalid labels")
     if "split" in frame and not frame.split.isin(["train", "validation", "test"]).all():
-        raise ValueError("split must be train, validation or test")
-    frame.sequence_json.map(parse_tokens)
+        raise ValueError("Invalid split")
     if require_labels:
         identities = []
         for smiles in frame.smiles:
@@ -57,7 +49,7 @@ def validate_data(frame, require_labels=False):
                 or molecule.GetNumAtoms() == 0
                 or len(Chem.GetMolFrags(molecule)) != 1
             ):
-                raise ValueError("SMILES must describe one valid molecule")
+                raise ValueError("Invalid SMILES")
             identities.append(Chem.MolToSmiles(molecule, isomericSmiles=True))
         if (
             pd.DataFrame({"identity": identities, "split": frame.split})
@@ -66,7 +58,7 @@ def validate_data(frame, require_labels=False):
             .max()
             > 1
         ):
-            raise ValueError("The same molecular identity occurs in different splits")
+            raise ValueError("Molecule overlaps across splits")
     return frame
 
 

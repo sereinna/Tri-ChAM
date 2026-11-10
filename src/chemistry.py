@@ -47,7 +47,6 @@ class ResidueMapper:
         self, molecule: Any, ring_bonds: frozenset[int]
     ) -> list[_MacrocycleLinker]:
         linkers: list[_MacrocycleLinker] = []
-        unsupported: list[str] = []
         for bond_index in sorted(ring_bonds):
             bond = molecule.GetBondWithIdx(int(bond_index))
             if bond.GetBondTypeAsDouble() != 1.0:
@@ -64,10 +63,7 @@ class ResidueMapper:
                 elif atomic_number == 8:
                     kind = "ester"
                 elif atomic_number not in {1, 6}:
-                    unsupported.append(
-                        f"C(=O)-{terminus.GetSymbol()}@bond_{int(bond_index)}"
-                    )
-                    continue
+                    raise ValueError("Unsupported ring linker")
                 else:
                     continue
                 linkers.append(
@@ -78,13 +74,8 @@ class ResidueMapper:
                         kind=kind,
                     )
                 )
-        if unsupported:
-            raise ValueError(
-                "unsupported acyl-hetero junction on candidate macrocycle: "
-                + ",".join(sorted(unsupported))
-            )
         if not linkers:
-            raise ValueError("candidate macrocycle has no C(=O)-N/O linkers")
+            raise ValueError("No peptide linkers")
         return linkers
 
     def _cut_and_cap(
@@ -115,8 +106,6 @@ class ResidueMapper:
             for component_index, atom_indices in enumerate(atom_maps)
             for atom_index in atom_indices
         }
-        if not fragments or len(component_by_atom) != capped.GetNumAtoms():
-            raise ValueError("RDKit returned an incomplete capped-fragment mapping")
         return (fragments, component_by_atom)
 
     @staticmethod
@@ -131,18 +120,18 @@ class ResidueMapper:
             source = int(component_by_atom[linker.carbonyl_carbon])
             destination = int(component_by_atom[linker.terminus])
             if source == destination:
-                raise ValueError("macrocycle-linker cut did not separate two residues")
+                raise ValueError("Unseparated residues")
             if source in successors and successors[source] != destination:
-                raise ValueError("capped residue graph has a branched acyl successor")
+                raise ValueError("Branched successor")
             if destination in predecessors and predecessors[destination] != source:
                 raise ValueError(
-                    "capped residue graph has a branched hetero predecessor"
+                    "Branched predecessor"
                 )
             successors[source] = destination
             predecessors[destination] = source
         components = set(range(fragment_count))
         if set(successors) != components or set(predecessors) != components:
-            raise ValueError("capped residue graph is not one directed peptide cycle")
+            raise ValueError("Incomplete peptide cycle")
         start = min(components)
         order: list[int] = []
         current = start
@@ -151,7 +140,7 @@ class ResidueMapper:
             current = successors[current]
         if current != start or len(order) != fragment_count:
             raise ValueError(
-                "capped residue graph contains more than one directed cycle"
+                "Multiple peptide cycles"
             )
         return order
 
