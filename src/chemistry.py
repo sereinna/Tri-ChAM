@@ -144,6 +144,49 @@ class ResidueMapper:
             )
         return order
 
+    def connected_assignments(self, molecule, target):
+        bonds = frozenset(
+            bond.GetIdx()
+            for bond in molecule.GetBonds()
+            if any(
+                self._is_carbonyl_carbon(carbonyl)
+                and terminus.GetAtomicNum() in {7, 8}
+                and terminus.GetDegree() > 1
+                for carbonyl, terminus in (
+                    (bond.GetBeginAtom(), bond.GetEndAtom()),
+                    (bond.GetEndAtom(), bond.GetBeginAtom()),
+                )
+            )
+        )
+        try:
+            links = self._linkers_on_ring(molecule, bonds)
+            fragments, component = self._cut_and_cap(molecule, links)
+        except (ValueError, RuntimeError):
+            return
+        if len(fragments) != len(target):
+            return
+        strings = [Chem.MolToSmiles(f, isomericSmiles=True) for f in fragments]
+        candidates = [[i for i, value in enumerate(strings) if value == t] for t in target]
+        edges = {
+            (component[link.carbonyl_carbon], component[link.terminus])
+            for link in links
+        }
+
+        def paths(order):
+            if len(order) == len(target):
+                yield order
+                return
+            for index in candidates[len(order)]:
+                if index not in order and (not order or (order[-1], index) in edges):
+                    yield from paths(order + [index])
+
+        for order in paths([]):
+            inverse = {index: position for position, index in enumerate(order)}
+            assignment = np.zeros((molecule.GetNumAtoms(), len(target)), np.float32)
+            for atom in range(molecule.GetNumAtoms()):
+                assignment[atom, inverse[component[atom]]] = 1
+            yield assignment
+
 
 @lru_cache(maxsize=1)
 def mapper():
@@ -245,6 +288,9 @@ def chemical_features(smiles, tokens):
                         directions.append(direction)
         except (ValueError, RuntimeError):
             continue
+    if not assignments:
+        assignments.extend(mp.connected_assignments(mol, target))
+        directions.extend([1] * len(assignments))
     amap = (
         np.mean(assignments, axis=0)
         if assignments
