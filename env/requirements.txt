@@ -1,7 +1,7 @@
-torch
-torch-geometric
-numpy
-pandas
-scikit-learn
-rdkit
-fair-esm
+torch==2.9.1
+torch-geometric==2.7.0
+numpy==2.5.4
+pandas==3.0.3
+scikit-learn==1.8.0
+rdkit==2026.3.4
+fair-esm==2.0.0
