@@ -1,5 +1,3 @@
-"""Train a Tri-ChAM classifier."""
-
 import argparse
 from pathlib import Path
 
@@ -9,7 +7,7 @@ from src.training import train
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser()
     parser.add_argument("--data", type=Path, default=DATA_DIRECTORY / "dynamic.csv")
     parser.add_argument("--output", type=Path, default=Path("model.pt"))
     parser.add_argument(

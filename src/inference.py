@@ -19,7 +19,6 @@ def probabilities(model, data, rows, device):
 
 
 class Predictor:
-    """Batch prediction with shared model and feature encoders."""
 
     def __init__(self, checkpoint, device="cpu", esm_checkpoint=None):
         self.device = torch.device(device)
@@ -36,7 +35,6 @@ class Predictor:
 
     @torch.inference_mode()
     def predict(self, frame):
-        """Score all rows in the input table."""
         frame = prepare_data(frame).reset_index(drop=True)
         data = FeatureData(frame, device=self.device, esm_encoder=self.esm)
         data.standardize(statistics=self.statistics)
@@ -50,7 +48,6 @@ class Predictor:
 
 
 def predict(data_path, checkpoint, device="cpu", esm_checkpoint=None):
-    """Evaluate test rows when a split column exists; otherwise score every row."""
     frame = read_data(data_path)
     if "split" in frame:
         frame = frame.loc[frame.split.eq("test")].reset_index(drop=True)

@@ -13,12 +13,6 @@ def tricham_reward(probabilities) -> torch.Tensor:
 
 
 def sequence_loss(logits, targets, valid_design_mask, weights=None) -> torch.Tensor:
-    """Weighted mean of per-sequence residue cross-entropy.
-
-    Logits have shape (batch, residues, vocabulary); targets and the intersection
-    of valid/design masks have shape (batch, residues). Weights are held fixed
-    during optimization and default to uniform values.
-    """
     mask = torch.as_tensor(valid_design_mask, device=logits.device, dtype=torch.bool)
     counts = mask.sum(dim=1)
     token_ce = F.cross_entropy(logits.transpose(1, 2), targets, reduction="none")
@@ -35,7 +29,6 @@ def sequence_loss(logits, targets, valid_design_mask, weights=None) -> torch.Ten
 def anchor_penalty(
     decoder: nn.Module, initial_parameters: Mapping[str, torch.Tensor]
 ) -> torch.Tensor:
-    """Mean squared deviation from the initial decoder parameters."""
     parameters = list(decoder.named_parameters())
     total = parameters[0][1].new_zeros(())
     count = 0

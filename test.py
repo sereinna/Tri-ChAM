@@ -1,5 +1,3 @@
-"""Evaluate Tri-ChAM or predict probabilities for a new molecular table."""
-
 import argparse
 from pathlib import Path
 
@@ -9,7 +7,7 @@ from src.inference import predict
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser()
     parser.add_argument("--data", type=Path, default=DATA_DIRECTORY / "dynamic.csv")
     parser.add_argument("--checkpoint", type=Path, default=Path("model.pt"))
     parser.add_argument("--output", type=Path, default=Path("predictions.csv"))
