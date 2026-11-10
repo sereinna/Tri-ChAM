@@ -1,5 +1,3 @@
-"""Reusable frozen prediction and held-out evaluation."""
-
 import numpy as np
 import torch
 
@@ -11,7 +9,6 @@ from .model import TriChAM
 
 @torch.inference_mode()
 def probabilities(model, data, rows, device):
-    """Evaluate prepared molecular features without changing their preprocessing."""
     model.eval()
     return np.concatenate(
         [
@@ -22,11 +19,7 @@ def probabilities(model, data, rows, device):
 
 
 class Predictor:
-    """Keep the classifier and frozen ESM encoder loaded across candidate batches.
-
-    ``predict`` scores every supplied row. Test-split selection belongs to the
-    file-based ``predict`` function below, so generation batches are not filtered.
-    """
+    """Batch prediction with shared model and feature encoders."""
 
     def __init__(self, checkpoint, device="cpu", esm_checkpoint=None):
         self.device = torch.device(device)
@@ -47,7 +40,7 @@ class Predictor:
 
     @torch.inference_mode()
     def predict(self, frame):
-        """Return molecule identifiers, probabilities and thresholded predictions."""
+        """Score all rows in the input table."""
         frame = validate_data(frame).reset_index(drop=True)
         data = FeatureData(frame, device=self.device, esm_encoder=self.esm)
         data.standardize(statistics=self.statistics)

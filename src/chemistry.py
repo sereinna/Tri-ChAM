@@ -1,5 +1,3 @@
-"""Exact atom-to-residue correspondence for cyclic peptides."""
-
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any, Mapping

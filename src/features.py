@@ -1,5 +1,3 @@
-"""Graph, sequence, ESM and molecular features with training-only preprocessing."""
-
 import warnings
 from argparse import Namespace
 from functools import lru_cache

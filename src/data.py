@@ -1,5 +1,3 @@
-"""Final dataset schema, portable resource paths and monomer vocabulary."""
-
 import json
 from functools import lru_cache
 from pathlib import Path
@@ -73,6 +71,5 @@ def validate_data(frame, require_labels=False):
 
 
 def read_data(path, require_labels=False):
-    """Read a molecule table and validate its labels, tokens and split roles."""
     frame = pd.read_csv(path, dtype={"uid": str}, keep_default_na=False)
     return validate_data(frame, require_labels)

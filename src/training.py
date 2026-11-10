@@ -1,5 +1,3 @@
-"""Train Tri-ChAM and save its selected weights and preprocessing state."""
-
 from contextlib import nullcontext
 from pathlib import Path
 
@@ -27,7 +25,7 @@ def train(data_path, checkpoint, device="cpu", esm_checkpoint=None):
     for role, indices in rows.items():
         if len(indices) == 0 or set(frame.iloc[indices].label) != {0, 1}:
             raise ValueError(f"{role} must contain both label classes")
-    print("Preparing molecular and frozen ESM features...", flush=True)
+    print("Preparing molecular and ESM2 features...", flush=True)
     data = FeatureData(frame, esm_checkpoint, device)
     statistics = data.standardize(rows["train"])
     metadata = numerical_metadata(data.x[rows["train"]])

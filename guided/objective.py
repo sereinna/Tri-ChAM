@@ -1,9 +1,3 @@
-"""Tri-ChAM-only reward and BoltzIF sequence-loss integration.
-
-The external generator owns backbone sampling, reward-to-weight conversion and
-optimizer steps. These helpers require no BoltzGen or BoltzIF source imports.
-"""
-
 from collections.abc import Mapping
 
 import torch
@@ -12,7 +6,6 @@ from torch.nn import functional as F
 
 
 def tricham_reward(probabilities) -> torch.Tensor:
-    """Use frozen classifier probabilities directly, without extra properties."""
     reward = torch.as_tensor(probabilities).detach()
     if not reward.is_floating_point():
         reward = reward.float()
@@ -24,12 +17,11 @@ def tricham_reward(probabilities) -> torch.Tensor:
 
 
 def sequence_loss(logits, targets, valid_design_mask, weights=None) -> torch.Tensor:
-    """Mean residue cross-entropy per sequence, followed by weighted averaging.
+    """Weighted mean of per-sequence residue cross-entropy.
 
     Logits have shape (batch, residues, vocabulary); targets and the intersection
-    of valid/design masks have shape (batch, residues). Omit weights for the
-    uniform control. Supplied weights are fixed values from the external RWR
-    transform, not differentiable functions of the decoder parameters.
+    of valid/design masks have shape (batch, residues). Weights are held fixed
+    during optimization and default to uniform values.
     """
     if logits.ndim != 3 or targets.shape != logits.shape[:2]:
         raise ValueError("Expected residue logits and matching target indices")
@@ -61,7 +53,7 @@ def sequence_loss(logits, targets, valid_design_mask, weights=None) -> torch.Ten
 def anchor_penalty(
     decoder: nn.Module, initial_parameters: Mapping[str, torch.Tensor]
 ) -> torch.Tensor:
-    """Mean squared parameter displacement from a detached initial decoder copy."""
+    """Mean squared deviation from the initial decoder parameters."""
     parameters = list(decoder.named_parameters())
     if not parameters:
         raise ValueError("The decoder has no parameters to anchor")

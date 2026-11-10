@@ -28,7 +28,7 @@ python test.py --data data/dynamic.csv --checkpoint model.pt --output prediction
 
 Training creates `model.pt`; testing saves predictions to `predictions.csv`. To use the Static dataset, replace `data/dynamic.csv` with `data/static.csv` in both commands.
 
-Add `--device cpu` to run on a CPU. ESM2 weights are downloaded on first use, or you can provide a local model with `--esm path/to/esm2.pt`.
+Add `--device cpu` to run on a CPU. ESM2 weights are downloaded on first use, or you can provide a local model with `--esm esm2.pt`.
 
 ## Predict new molecules
 

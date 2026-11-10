@@ -1,5 +1,3 @@
-"""Tri-ChAM: chemical graph, modified residues, ESM and molecular descriptors."""
-
 import math
 from dataclasses import dataclass
 

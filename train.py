@@ -1,4 +1,4 @@
-"""Train the final Tri-ChAM classifier."""
+"""Train a Tri-ChAM classifier."""
 
 import argparse
 from pathlib import Path
